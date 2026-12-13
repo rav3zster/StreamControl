@@ -1,7 +1,12 @@
+import { lazy, Suspense } from "react";
 import { createHashRouter, Navigate } from "react-router";
-import { Editor } from "./editor/Editor";
-import { ProgramOutput, SceneOutput } from "./output/OutputPage";
-import { WidgetPage } from "./output/WidgetPage";
+
+const Editor = lazy(() => import("./editor/Editor").then((m) => ({ default: m.Editor })));
+const ProgramOutput = lazy(() => import("./output/OutputPage").then((m) => ({ default: m.ProgramOutput })));
+const SceneOutput = lazy(() => import("./output/OutputPage").then((m) => ({ default: m.SceneOutput })));
+const WidgetPage = lazy(() => import("./output/WidgetPage").then((m) => ({ default: m.WidgetPage })));
+
+const withSuspense = (el: React.ReactNode) => <Suspense fallback={null}>{el}</Suspense>;
 
 // ============================================================================
 // Routes  (HASH routing)
@@ -21,9 +26,9 @@ import { WidgetPage } from "./output/WidgetPage";
 // ============================================================================
 
 export const router = createHashRouter([
-  { path: "/", Component: Editor },
-  { path: "/output", Component: ProgramOutput },
-  { path: "/output/:scene", Component: SceneOutput },
-  { path: "/widgets/:widget", Component: WidgetPage },
+  { path: "/", element: withSuspense(<Editor />) },
+  { path: "/output", element: withSuspense(<ProgramOutput />) },
+  { path: "/output/:scene", element: withSuspense(<SceneOutput />) },
+  { path: "/widgets/:widget", element: withSuspense(<WidgetPage />) },
   { path: "*", element: <Navigate to="/" replace /> },
 ]);

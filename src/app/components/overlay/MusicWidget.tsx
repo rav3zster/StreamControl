@@ -1,6 +1,7 @@
 import { motion } from "motion/react";
 import { Music } from "lucide-react";
 import { Panel, SectionLabel } from "./primitives";
+import { useMusic } from "../../store/useBroadcast";
 
 // ============================================================================
 // MusicWidget — now-playing chip with a live equaliser. Small, quiet, alive.
@@ -24,8 +25,8 @@ export function Waveform({ color = "var(--nc-accent)", h = 22 }: { color?: strin
 }
 
 export function MusicWidget({
-  song = "Neon Skyline",
-  artist = "Aphelion",
+  song,
+  artist,
   glass = false,
   className = "",
   style,
@@ -36,6 +37,9 @@ export function MusicWidget({
   className?: string;
   style?: React.CSSProperties;
 }) {
+  const music = useMusic();
+  const displaySong = song ?? music.song;
+  const displayArtist = artist ?? music.artist;
   return (
     <Panel glass={glass} radius="md" className={`flex items-center gap-4 ${className}`} style={{ padding: "16px 20px", ...style }}>
       <span
@@ -47,7 +51,7 @@ export function MusicWidget({
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <SectionLabel accent="var(--nc-accent)">Now Playing</SectionLabel>
         <span className="truncate" style={{ fontSize: 15, fontWeight: 600, color: "var(--nc-highlight)" }}>
-          {song} <span style={{ color: "var(--nc-text-3)", fontWeight: 400 }}>· {artist}</span>
+          {displaySong} <span style={{ color: "var(--nc-text-3)", fontWeight: 400 }}>· {displayArtist}</span>
         </span>
       </div>
       <Waveform />

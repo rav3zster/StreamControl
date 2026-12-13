@@ -13,6 +13,7 @@ import { Play, Pause, RotateCcw } from "lucide-react";
 import { Panel, SectionLabel, Divider, Avatar, LogoIcon } from "./primitives";
 import { RECENT_EVENTS, type EventKind, type StreamEvent } from "./data";
 import { SOCIAL_PLATFORMS } from "../../store/sceneSchema";
+import { useSocialHandles } from "../../store/useBroadcast";
 
 // ============================================================================
 // Reusable broadcast widgets. Each is a self-contained, named asset that can
@@ -208,6 +209,7 @@ export function SocialBar({
   vertical?: boolean;
   enabled?: Record<string, boolean>;
 }) {
+  const handles = useSocialHandles();
   const items = SOCIAL_PLATFORMS.filter((p) =>
     enabled ? enabled[p.key] : ["twitch", "youtube", "x", "discord"].includes(p.key)
   );
@@ -224,7 +226,9 @@ export function SocialBar({
           <span style={{ fontSize: 12, fontWeight: 600, letterSpacing: "0.12em", color: "var(--nc-text-3)", textTransform: "uppercase" }}>
             {s.label}
           </span>
-          <span style={{ fontSize: 14, fontWeight: 500, color: "var(--nc-text)" }}>{s.handle}</span>
+          <span style={{ fontSize: 14, fontWeight: 500, color: "var(--nc-text)" }}>
+            {handles[s.key] || s.handle}
+          </span>
         </div>
       ))}
     </div>

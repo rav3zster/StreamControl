@@ -7,6 +7,8 @@ import { TopStrip, LowerThird } from "../chrome";
 import { useClock } from "../useTimers";
 import { GOALS, LATEST, MATCH } from "../data";
 import type { SceneConfig } from "../../../store/broadcastStore";
+import { useChromaKey, useGoals } from "../../../store/useBroadcast";
+import { useCanvasEditable } from "../CanvasStage";
 import { on, pick } from "../sceneConfig";
 import { MoveableWidget } from "../MoveableWidget";
 
@@ -33,30 +35,58 @@ function LatestStat({ label, value, sub, accent }: { label: string; value: strin
 }
 
 function ChromaRegion() {
+  const chromaKey = useChromaKey();
+  const editable = useCanvasEditable();
+
   return (
-    // transparent safe margin (~18px) so the keyed region floats off the border
+    // transparent safe margin (~18px) so the keyed/transparent region floats off the border
     <div className="relative flex-1" style={{ padding: 18, minHeight: 0 }}>
       <div
         className="relative h-full w-full overflow-hidden"
         style={{
-          background: "#00FF00", // chroma key — keyed out in OBS
+          background: chromaKey
+            ? "#00FF00"
+            : editable
+            ? "repeating-linear-gradient(-45deg, rgba(255,255,255,0.015), rgba(255,255,255,0.015) 12px, transparent 12px, transparent 24px)"
+            : "transparent",
           borderRadius: "var(--nc-r-md)",
-          boxShadow: "inset 0 0 0 1px rgba(0,0,0,0.15)",
+          boxShadow: chromaKey
+            ? "inset 0 0 0 1px rgba(0,0,0,0.15)"
+            : "inset 0 0 0 1px var(--nc-line-strong)",
         }}
       >
-        {/* registration ticks + label render on the green for framing only */}
-        <HudCorner corner="tl" size={30} color="rgba(0,0,0,0.35)" />
-        <HudCorner corner="tr" size={30} color="rgba(0,0,0,0.35)" />
-        <HudCorner corner="bl" size={30} color="rgba(0,0,0,0.35)" />
-        <HudCorner corner="br" size={30} color="rgba(0,0,0,0.35)" />
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
-          <span style={{ fontSize: 15, fontWeight: 700, letterSpacing: "0.28em", color: "rgba(0,0,0,0.55)" }}>
-            CHROMA KEY · #00FF00
-          </span>
-          <span style={{ fontSize: 12, color: "rgba(0,0,0,0.45)", letterSpacing: "0.06em" }}>
-            Gameplay capture region · keyed out in OBS
-          </span>
-        </div>
+        {(chromaKey || editable) && (
+          <>
+            <HudCorner corner="tl" size={30} color={chromaKey ? "rgba(0,0,0,0.35)" : "var(--nc-line-brand)"} />
+            <HudCorner corner="tr" size={30} color={chromaKey ? "rgba(0,0,0,0.35)" : "var(--nc-line-brand)"} />
+            <HudCorner corner="bl" size={30} color={chromaKey ? "rgba(0,0,0,0.35)" : "var(--nc-line-brand)"} />
+            <HudCorner corner="br" size={30} color={chromaKey ? "rgba(0,0,0,0.35)" : "var(--nc-line-brand)"} />
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 pointer-events-none">
+              <span
+                style={{
+                  fontSize: 15,
+                  fontWeight: 700,
+                  letterSpacing: "0.28em",
+                  color: chromaKey ? "rgba(0,0,0,0.55)" : "var(--nc-text-3)",
+                }}
+              >
+                {chromaKey ? "CHROMA KEY · #00FF00" : "GAMEPLAY CAPTURE REGION"}
+              </span>
+              <span
+                style={{
+                  fontSize: 12,
+                  color: chromaKey ? "rgba(0,0,0,0.45)" : "var(--nc-text-3)",
+                  opacity: chromaKey ? 1 : 0.7,
+                  letterSpacing: "0.06em",
+                }}
+              >
+                {chromaKey
+                  ? "Gameplay capture region · keyed out in OBS"
+                  : "Transparent in OBS Browser Source · place Game Capture behind overlay"}
+              </span>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
@@ -64,12 +94,17 @@ function ChromaRegion() {
 
 export function LiveGameplay({ config }: { config: SceneConfig }) {
   const clock = useClock();
+  const goals = useGoals();
+  const chromaKey = useChromaKey();
   const hasRightRail = on(config, "chat") || on(config, "goalBars");
   const hasFarRail = on(config, "recentEvents") || on(config, "musicWidget") || on(config, "latestStats");
   const hasVtuber = on(config, "vtuber");
 
   return (
-    <div className="relative flex h-full w-full flex-col" style={{ background: "var(--nc-bg)" }}>
+    <div
+      className="relative flex h-full w-full flex-col"
+      style={{ background: chromaKey ? "var(--nc-bg)" : "transparent" }}
+    >
       <MoveableWidget scene="live" id="topStrip" label="Top Strip">
         <TopStrip clock={clock} />
       </MoveableWidget>
@@ -133,9 +168,9 @@ export function LiveGameplay({ config }: { config: SceneConfig }) {
             {on(config, "goalBars") && (
               <MoveableWidget scene="live" id="goalBars" label="Goal Bars">
                 <Panel style={{ padding: 24 }} className="flex flex-col gap-5">
-                  <GoalBar {...GOALS.follower} accent="var(--nc-primary)" />
+                  <GoalBar {...goals.follower} accent="var(--nc-primary)" />
                   <Divider />
-                  <GoalBar {...GOALS.subscriber} accent="var(--nc-secondary)" />
+                  <GoalBar {...goals.subscriber} accent="var(--nc-secondary)" />
                 </Panel>
               </MoveableWidget>
             )}

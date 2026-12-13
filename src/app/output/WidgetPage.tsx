@@ -4,7 +4,7 @@ import { Panel, Divider } from "../components/overlay/primitives";
 import { ChatPanel } from "../components/overlay/ChatPanel";
 import { MusicWidget } from "../components/overlay/MusicWidget";
 import { EventList, GoalBar, SocialBar } from "../components/overlay/widgets";
-import { GOALS } from "../components/overlay/data";
+import { useGoals } from "../store/useBroadcast";
 
 // ============================================================================
 // Widget pages — standalone, transparent, single-widget OBS Browser Sources.
@@ -23,19 +23,24 @@ function useTransparentBody() {
   }, []);
 }
 
+function GoalsWidgetView() {
+  const goals = useGoals();
+  return (
+    <Panel style={{ padding: 24 }} className="flex flex-col gap-5">
+      <GoalBar {...goals.follower} accent="var(--nc-primary)" />
+      <Divider />
+      <GoalBar {...goals.subscriber} accent="var(--nc-secondary)" />
+    </Panel>
+  );
+}
+
 const WIDGETS: Record<string, { w: number; render: () => React.ReactNode }> = {
   chat: { w: 420, render: () => <ChatPanel style={{ height: "100%" }} /> },
   music: { w: 420, render: () => <MusicWidget glass /> },
   events: { w: 360, render: () => <EventList /> },
   goals: {
     w: 460,
-    render: () => (
-      <Panel style={{ padding: 24 }} className="flex flex-col gap-5">
-        <GoalBar {...GOALS.follower} accent="var(--nc-primary)" />
-        <Divider />
-        <GoalBar {...GOALS.subscriber} accent="var(--nc-secondary)" />
-      </Panel>
-    ),
+    render: () => <GoalsWidgetView />,
   },
   social: {
     w: 640,

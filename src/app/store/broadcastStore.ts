@@ -86,6 +86,17 @@ export type WidgetTransform = {
 };
 export type WidgetPosition = WidgetTransform;
 
+export type GoalState = {
+  label: string;
+  current: number;
+  target: number;
+};
+
+export type MusicState = {
+  song: string;
+  artist: string;
+};
+
 export type BroadcastState = {
   activeScene: SceneId;
   activeTheme: ThemeId;
@@ -93,9 +104,16 @@ export type BroadcastState = {
   scenes: Record<SceneId, SceneConfig>;
   layoutEditMode: boolean;
   snapEnabled: boolean;
+  chromaKey: boolean;
   widgetPositions: Record<SceneId, Record<string, WidgetTransform>>;
   customLogo: string | null;
   customLogoIcon: string | null;
+  socialHandles: Record<string, string>;
+  goals: {
+    follower: GoalState;
+    subscriber: GoalState;
+  };
+  music: MusicState;
 };
 
 const STORAGE_KEY = "axiom-broadcast-state-v2";
@@ -132,7 +150,7 @@ function defaultSceneConfig(scene: SceneId): SceneConfig {
     content,
     contentStyles: {},
     social,
-    appearance: { accent: "#4f8cff", radius: "default", ambient: true, glass: true },
+    appearance: { accent: "", radius: "theme", ambient: true, glass: true },
     animations: true,
   };
 }
@@ -144,6 +162,13 @@ function defaultScenes(): Record<SceneId, SceneConfig> {
   }, {} as Record<SceneId, SceneConfig>);
 }
 
+function defaultSocialHandles(): Record<string, string> {
+  return SOCIAL_PLATFORMS.reduce((acc, p) => {
+    acc[p.key] = p.handle;
+    return acc;
+  }, {} as Record<string, string>);
+}
+
 const DEFAULT_STATE: BroadcastState = {
   activeScene: "starting",
   activeTheme: "cyber-esports",
@@ -151,9 +176,19 @@ const DEFAULT_STATE: BroadcastState = {
   scenes: defaultScenes(),
   layoutEditMode: false,
   snapEnabled: true,
+  chromaKey: false,
   widgetPositions: defaultPositions(),
   customLogo: null,
   customLogoIcon: null,
+  socialHandles: defaultSocialHandles(),
+  goals: {
+    follower: { label: "Follower Goal", current: 8420, target: 10000 },
+    subscriber: { label: "Subscriber Goal", current: 312, target: 500 },
+  },
+  music: {
+    song: "Neon Skyline",
+    artist: "Aphelion",
+  },
 };
 
 // --- module state -----------------------------------------------------------
@@ -204,9 +239,16 @@ function load(): BroadcastState {
       scenes,
       layoutEditMode: false,
       snapEnabled: parsed.snapEnabled !== undefined ? Boolean(parsed.snapEnabled) : true,
+      chromaKey: Boolean(parsed.chromaKey),
       widgetPositions,
       customLogo: parsed.customLogo ?? null,
       customLogoIcon: parsed.customLogoIcon ?? null,
+      socialHandles: { ...DEFAULT_STATE.socialHandles, ...(parsed.socialHandles ?? {}) },
+      goals: {
+        follower: { ...DEFAULT_STATE.goals.follower, ...(parsed.goals?.follower ?? {}) },
+        subscriber: { ...DEFAULT_STATE.goals.subscriber, ...(parsed.goals?.subscriber ?? {}) },
+      },
+      music: { ...DEFAULT_STATE.music, ...(parsed.music ?? {}) },
     };
   } catch {
     return DEFAULT_STATE;
@@ -594,6 +636,76 @@ export const store = {
   },
   resetCustomLogo() {
     set({ ...state, customLogo: null, customLogoIcon: null });
+  },
+
+  // --- live stream data & settings ---
+  setChromaKey(enabled: boolean) {
+    if (state.chromaKey === enabled) return;
+    set({ ...state, chromaKey: enabled });
+  },
+  setSocialHandle(key: string, handle: string) {
+    set({
+      ...state,
+      socialHandles: { ...state.socialHandles, [key]: handle },
+    });
+  },
+  setGoal(kind: "follower" | "subscriber", partial: Partial<GoalState>) {
+    set({
+      ...state,
+      goals: {
+        ...state.goals,
+        [kind]: { ...state.goals[kind], ...partial },
+      },
+    });
+  },
+  setMusic(partial: Partial<MusicState>) {
+    set({
+      ...state,
+      music: { ...state.music, ...partial },
+    });
+  },
+  importState(rawJson: string): boolean {
+    try {
+      const parsed = JSON.parse(rawJson);
+      if (!parsed || typeof parsed !== "object" || !parsed.scenes) return false;
+      const scenes = SCENE_IDS.reduce((acc, id) => {
+        acc[id] = mergeSceneConfig(id, parsed.scenes?.[id]);
+        return acc;
+      }, {} as Record<SceneId, SceneConfig>);
+      const widgetPositions = SCENE_IDS.reduce((acc, id) => {
+        acc[id] = { ...(parsed.widgetPositions?.[id] ?? {}) };
+        return acc;
+      }, {} as Record<SceneId, Record<string, WidgetTransform>>);
+      const validTheme =
+        parsed.activeTheme && THEMES[parsed.activeTheme as ThemeId]
+          ? (parsed.activeTheme as ThemeId)
+          : state.activeTheme;
+      set({
+        ...DEFAULT_STATE,
+        activeScene: parsed.activeScene ?? state.activeScene,
+        activeTheme: validTheme,
+        timers: {
+          starting: { ...DEFAULT_STATE.timers.starting, ...parsed.timers?.starting },
+          brb: { ...DEFAULT_STATE.timers.brb, ...parsed.timers?.brb },
+        },
+        scenes,
+        layoutEditMode: state.layoutEditMode,
+        snapEnabled: parsed.snapEnabled !== undefined ? Boolean(parsed.snapEnabled) : true,
+        chromaKey: Boolean(parsed.chromaKey),
+        widgetPositions,
+        customLogo: parsed.customLogo ?? null,
+        customLogoIcon: parsed.customLogoIcon ?? null,
+        socialHandles: { ...DEFAULT_STATE.socialHandles, ...(parsed.socialHandles ?? {}) },
+        goals: {
+          follower: { ...DEFAULT_STATE.goals.follower, ...(parsed.goals?.follower ?? {}) },
+          subscriber: { ...DEFAULT_STATE.goals.subscriber, ...(parsed.goals?.subscriber ?? {}) },
+        },
+        music: { ...DEFAULT_STATE.music, ...(parsed.music ?? {}) },
+      });
+      return true;
+    } catch {
+      return false;
+    }
   },
 };
 

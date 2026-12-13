@@ -224,21 +224,27 @@ export function SwatchRow({
       <div className="flex flex-wrap gap-2.5">
         {options.map((o) => {
           const active = o.value.toLowerCase() === value.toLowerCase();
+          const isThemeDefault = o.value === "";
           return (
             <button
               key={o.key}
               title={o.label}
               onClick={() => onChange(o.value)}
               style={{
-                width: 30,
+                width: isThemeDefault ? 52 : 30,
                 height: 30,
                 borderRadius: 9,
-                background: o.value,
-                border: `2px solid ${active ? "var(--nc-highlight)" : "transparent"}`,
-                boxShadow: active ? `0 0 0 2px ${o.value}` : "none",
+                background: isThemeDefault ? "rgba(255,255,255,0.06)" : o.value,
+                border: `2px solid ${active ? "var(--nc-highlight)" : isThemeDefault ? "var(--nc-line-strong)" : "transparent"}`,
+                boxShadow: active ? `0 0 0 2px ${isThemeDefault ? "var(--nc-primary)" : o.value}` : "none",
+                color: "var(--nc-text-2)",
+                fontSize: 10,
+                fontWeight: 700,
                 cursor: "pointer",
               }}
-            />
+            >
+              {isThemeDefault ? "Theme" : null}
+            </button>
           );
         })}
       </div>

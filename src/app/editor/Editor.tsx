@@ -426,9 +426,9 @@ export function Editor() {
                   OBS Outputs:
                 </span>
                 <div className="hidden sm:flex items-center gap-2 ml-1">
-                  <QuickCopyChip label="★ Copy Single Link (All Scenes)" path={`/output?theme=${activeTheme}`} />
-                  <QuickCopyChip label={`Copy Current (${SCENE_LIST.find((s) => s.id === active)!.label})`} path={`/output/${activeSlug}?theme=${activeTheme}`} />
-                  <QuickCopyChip label="Copy Chat Widget" path={`/widgets/chat?theme=${activeTheme}`} />
+                  <QuickCopyChip label="★ Copy Single Link (All Scenes)" path="/output" />
+                  <QuickCopyChip label={`Copy Current (${SCENE_LIST.find((s) => s.id === active)!.label})`} path={`/output/${activeSlug}`} />
+                  <QuickCopyChip label="Copy Chat Widget" path="/widgets/chat" />
                 </div>
               </div>
 
@@ -468,7 +468,7 @@ export function Editor() {
                       </span>
                     </div>
                     <div className="shrink-0">
-                      <QuickCopyChip label="Copy Single Master Link" path={`/output?theme=${activeTheme}`} />
+                      <QuickCopyChip label="Copy Single Master Link" path="/output" />
                     </div>
                   </div>
 
@@ -488,10 +488,10 @@ export function Editor() {
                         <UrlRow
                           key={s.id}
                           label={`${s.label} (${s.index})`}
-                          path={`/output/${s.slug}?theme=${activeTheme}`}
+                          path={`/output/${s.slug}`}
                         />
                       ))}
-                      <UrlRow label="Standalone Chat Widget" path={`/widgets/chat?theme=${activeTheme}`} />
+                      <UrlRow label="Standalone Chat Widget" path="/widgets/chat" />
                     </div>
                   </div>
                 </motion.div>

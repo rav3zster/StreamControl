@@ -6,8 +6,8 @@ import { GoalBar, SponsorBanner } from "../widgets";
 import { MusicWidget } from "../MusicWidget";
 import { Wordmark, SectionLabel, Panel, Metric } from "../primitives";
 import { useClock } from "../useTimers";
-import { GOALS } from "../data";
 import type { SceneConfig } from "../../../store/broadcastStore";
+import { useGoals } from "../../../store/useBroadcast";
 import { on, pick } from "../sceneConfig";
 import { MoveableWidget } from "../MoveableWidget";
 import { StyledText } from "../StyledText";
@@ -21,6 +21,7 @@ import { StyledText } from "../StyledText";
 
 export function JustChatting({ config }: { config: SceneConfig }) {
   const clock = useClock();
+  const goals = useGoals();
   const topic = pick(config, "topic", "Q&A · Setup Tour · Community Games");
   const hasChatCol = on(config, "chat") || on(config, "musicWidget");
   const hasBottom = on(config, "recentEvents") || on(config, "goalBars");
@@ -96,7 +97,7 @@ export function JustChatting({ config }: { config: SceneConfig }) {
           {on(config, "goalBars") && (
             <MoveableWidget scene="chatting" id="goalBars" label="Goal Bars" className="flex-1">
               <Panel glass style={{ padding: "20px 28px", width: "100%" }}>
-                <GoalBar {...GOALS.follower} accent="var(--nc-primary)" />
+                <GoalBar {...goals.follower} accent="var(--nc-primary)" />
               </Panel>
             </MoveableWidget>
           )}

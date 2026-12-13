@@ -51,7 +51,7 @@ export function CanvasStage({
           transformOrigin: "center center",
           fontFamily: "var(--nc-font)",
         }}
-        className="relative shrink-0 overflow-hidden bg-nc-bg text-nc-text antialiased"
+        className={`relative shrink-0 overflow-hidden text-nc-text antialiased ${editable ? "bg-nc-bg" : "bg-transparent"}`}
       >
         <CanvasScaleContext.Provider value={scale}>
           <CanvasEditableContext.Provider value={editable}>

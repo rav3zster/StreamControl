@@ -8,7 +8,7 @@ import type { SceneConfig } from "../../store/broadcastStore";
 // var(--nc-primary) / var(--nc-r-md) etc. re-skins live with zero refactoring.
 // ============================================================================
 
-const RADII: Record<SceneConfig["appearance"]["radius"], { sm: number; md: number; lg: number; xl: number }> = {
+const RADII: Record<Exclude<SceneConfig["appearance"]["radius"], "theme">, { sm: number; md: number; lg: number; xl: number }> = {
   sharp: { sm: 6, md: 8, lg: 12, xl: 16 },
   default: { sm: 12, md: 16, lg: 24, xl: 32 },
   round: { sm: 16, md: 22, lg: 30, xl: 40 },
@@ -16,16 +16,22 @@ const RADII: Record<SceneConfig["appearance"]["radius"], { sm: number; md: numbe
 
 export function appearanceVars(cfg: SceneConfig): CSSProperties {
   const { accent, radius } = cfg.appearance;
-  const r = RADII[radius];
-  return {
-    // accent cascade — feeds var(--nc-primary) and Tailwind's --color-nc-primary
-    ["--nc-primary" as string]: accent,
-    ["--nc-line-brand" as string]: `color-mix(in srgb, ${accent} 40%, transparent)`,
-    ["--nc-r-sm" as string]: `${r.sm}px`,
-    ["--nc-r-md" as string]: `${r.md}px`,
-    ["--nc-r-lg" as string]: `${r.lg}px`,
-    ["--nc-r-xl" as string]: `${r.xl}px`,
-  } as CSSProperties;
+  const vars: Record<string, string> = {};
+
+  if (accent) {
+    vars["--nc-primary"] = accent;
+    vars["--nc-line-brand"] = `color-mix(in srgb, ${accent} 40%, transparent)`;
+  }
+
+  if (radius !== "theme" && RADII[radius]) {
+    const r = RADII[radius];
+    vars["--nc-r-sm"] = `${r.sm}px`;
+    vars["--nc-r-md"] = `${r.md}px`;
+    vars["--nc-r-lg"] = `${r.lg}px`;
+    vars["--nc-r-xl"] = `${r.xl}px`;
+  }
+
+  return vars as CSSProperties;
 }
 
 // Resolve a content value with a fallback default (empty = use default copy).

@@ -95,6 +95,22 @@ export function useCustomLogo() {
   };
 }
 
+export function useChromaKey(): boolean {
+  return useBroadcastState().chromaKey;
+}
+
+export function useSocialHandles(): Record<string, string> {
+  return useBroadcastState().socialHandles;
+}
+
+export function useGoals() {
+  return useBroadcastState().goals;
+}
+
+export function useMusic() {
+  return useBroadcastState().music;
+}
+
 export function useActiveTheme(): ThemeId {
   const storeTheme = useBroadcastState().activeTheme;
   if (typeof window !== "undefined") {

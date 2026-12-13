@@ -32,8 +32,9 @@ export const SOCIAL_PLATFORMS: { key: string; label: string; handle: string }[] 
   { key: "tiktok", label: "TikTok", handle: "@axiom" },
 ];
 
-// Accent presets (Appearance → Accent Color). Value overrides --nc-primary.
+// Accent presets (Appearance → Accent Color). Empty string uses the active theme's primary color.
 export const ACCENT_PRESETS: { key: string; label: string; value: string }[] = [
+  { key: "theme", label: "Theme Default", value: "" },
   { key: "blue", label: "Cyber Blue", value: "#4f8cff" },
   { key: "violet", label: "Violet", value: "#7b61ff" },
   { key: "aqua", label: "Aqua", value: "#00e5ff" },
@@ -43,12 +44,13 @@ export const ACCENT_PRESETS: { key: string; label: string; value: string }[] = [
 ];
 
 export const RADIUS_PRESETS: { key: RadiusKey; label: string }[] = [
+  { key: "theme", label: "Theme" },
   { key: "sharp", label: "Sharp" },
   { key: "default", label: "Default" },
   { key: "round", label: "Round" },
 ];
 
-export type RadiusKey = "sharp" | "default" | "round";
+export type RadiusKey = "theme" | "sharp" | "default" | "round";
 
 export const SCENE_SCHEMA: Record<SceneId, SceneSchema> = {
   starting: {
@@ -131,7 +133,7 @@ export const SCENE_SCHEMA: Record<SceneId, SceneSchema> = {
       { key: "socialLinks", label: "Social Links" },
     ],
     content: [
-      { key: "heading", label: "Thank-You Heading", placeholder: "See you\nnext time." },
+      { key: "heading", label: "Thank-You Heading", placeholder: "See you\nnext time.", multiline: true },
       { key: "tagline", label: "Tagline", placeholder: "Competitive · Neo Cyber Broadcast" },
     ],
   },

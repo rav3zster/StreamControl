@@ -162,6 +162,7 @@ export function MoveableWidget({
           y: nextY,
           w: currentW,
           h: currentH,
+          layer: currentTransform.layer,
         });
       };
 
@@ -229,6 +230,7 @@ export function MoveableWidget({
           y: prev?.y ?? currentTransform.y,
           w: nextW,
           h: nextH,
+          layer: prev?.layer ?? currentTransform.layer,
         }));
       };
 

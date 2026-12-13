@@ -16,8 +16,25 @@ import {
   Tv,
   Layers,
   Settings2,
+  Music,
+  Target,
+  Download,
+  Upload,
 } from "lucide-react";
-import { useSceneConfig, useTimer, useLayoutEditMode, useWidgetPositions, useSnapEnabled, useActiveTheme, SCENE_LIST, sceneToSlug } from "../store/useBroadcast";
+import {
+  useSceneConfig,
+  useTimer,
+  useLayoutEditMode,
+  useWidgetPositions,
+  useSnapEnabled,
+  useActiveTheme,
+  useChromaKey,
+  useSocialHandles,
+  useGoals,
+  useMusic,
+  SCENE_LIST,
+  sceneToSlug,
+} from "../store/useBroadcast";
 import { store, type SceneId } from "../store/broadcastStore";
 import { SCENE_SCHEMA, SOCIAL_PLATFORMS, ACCENT_PRESETS, RADIUS_PRESETS } from "../store/sceneSchema";
 import { TextField, TextArea, ToggleRow, Segmented, SwatchRow } from "./fields";
@@ -118,8 +135,13 @@ export function ConfigPanel({ scene }: { scene: SceneId }) {
 
   const editMode = useLayoutEditMode();
   const snapEnabled = useSnapEnabled();
+  const chromaKey = useChromaKey();
+  const socialHandles = useSocialHandles();
+  const goals = useGoals();
+  const music = useMusic();
   const widgetPositions = useWidgetPositions(scene);
   const movedKeys = Object.keys(widgetPositions);
+  const [importStatus, setImportStatus] = useState<string | null>(null);
 
   return (
     <aside
@@ -328,6 +350,57 @@ export function ConfigPanel({ scene }: { scene: SceneId }) {
                   </div>
                 )
               )}
+
+              {/* Live Music & Goal Counters */}
+              <div className="space-y-4 pt-3 border-t border-[var(--nc-line)]">
+                <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--nc-text-3)]">
+                  <Music size={12} color="var(--nc-accent)" />
+                  <span>Now Playing (Music Widget)</span>
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <TextField
+                    label="Track Title"
+                    value={music.song}
+                    placeholder="Neon Skyline"
+                    onChange={(v) => store.setMusic({ song: v })}
+                  />
+                  <TextField
+                    label="Artist"
+                    value={music.artist}
+                    placeholder="Aphelion"
+                    onChange={(v) => store.setMusic({ artist: v })}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-3 pt-3 border-t border-[var(--nc-line)]">
+                <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--nc-text-3)]">
+                  <Target size={12} color="var(--nc-primary)" />
+                  <span>Stream Goal Bars</span>
+                </div>
+                <div className="grid grid-cols-2 gap-2.5 p-3 rounded-xl border border-[var(--nc-line)] bg-white/[0.02]">
+                  <TextField
+                    label="Follower Current"
+                    value={String(goals.follower.current)}
+                    onChange={(v) => store.setGoal("follower", { current: Math.max(0, parseInt(v.replace(/\D/g, "") || "0", 10)) })}
+                  />
+                  <TextField
+                    label="Follower Target"
+                    value={String(goals.follower.target)}
+                    onChange={(v) => store.setGoal("follower", { target: Math.max(1, parseInt(v.replace(/\D/g, "") || "1", 10)) })}
+                  />
+                  <TextField
+                    label="Sub Current"
+                    value={String(goals.subscriber.current)}
+                    onChange={(v) => store.setGoal("subscriber", { current: Math.max(0, parseInt(v.replace(/\D/g, "") || "0", 10)) })}
+                  />
+                  <TextField
+                    label="Sub Target"
+                    value={String(goals.subscriber.target)}
+                    onChange={(v) => store.setGoal("subscriber", { target: Math.max(1, parseInt(v.replace(/\D/g, "") || "1", 10)) })}
+                  />
+                </div>
+              </div>
             </motion.div>
           )}
 
@@ -509,7 +582,7 @@ export function ConfigPanel({ scene }: { scene: SceneId }) {
                     <p className="text-[11.5px] text-[var(--nc-text-2)] leading-relaxed">
                       Add <strong>only 1 Browser Source</strong> to OBS. When you switch scenes in this control panel, OBS automatically switches the overlay with smooth animated transitions.
                     </p>
-                    <MiniFeedCopy label="Master Single Link (All Scenes)" path={`/output?theme=${activeTheme}`} />
+                    <MiniFeedCopy label="Master Single Link (All Scenes)" path="/output" />
                   </div>
                 ) : (
                   /* MODE B: Each scene gets its own dedicated link */
@@ -522,7 +595,7 @@ export function ConfigPanel({ scene }: { scene: SceneId }) {
                         <MiniFeedCopy
                           key={s.id}
                           label={`${s.label} (${s.index})`}
-                          path={`/output/${s.slug}?theme=${activeTheme}`}
+                          path={`/output/${s.slug}`}
                         />
                       ))}
                     </div>
@@ -534,29 +607,70 @@ export function ConfigPanel({ scene }: { scene: SceneId }) {
                   <span className="text-[10.5px] font-bold uppercase tracking-wider text-[var(--nc-text-3)] block">
                     Transparent Standalone Widgets
                   </span>
-                  <MiniFeedCopy label="Standalone Chat Widget" path={`/widgets/chat?theme=${activeTheme}`} />
+                  <MiniFeedCopy label="Chat Widget" path="/widgets/chat" />
+                  <MiniFeedCopy label="Music Widget" path="/widgets/music" />
+                  <MiniFeedCopy label="Recent Events Widget" path="/widgets/events" />
+                  <MiniFeedCopy label="Goal Bars Widget" path="/widgets/goals" />
+                  <MiniFeedCopy label="Social Bar Widget" path="/widgets/social" />
                 </div>
               </div>
 
-              {/* Social Platform Links */}
+              {/* Social Platform Links & Handles */}
               {schema.hasSocial && (
                 <div className="space-y-2.5 pt-2 border-t border-[var(--nc-line)]">
                   <span className="text-xs font-bold uppercase tracking-wider text-[var(--nc-text-3)]">
                     Social Handles (Footer Bar)
                   </span>
                   <div className="space-y-2">
-                    {SOCIAL_PLATFORMS.map((p) => (
-                      <ToggleRow
-                        key={p.key}
-                        label={p.label}
-                        hint={p.handle}
-                        checked={cfg.social[p.key] === true}
-                        onChange={(v) => store.sceneSetSocial(scene, p.key, v)}
-                      />
-                    ))}
+                    {SOCIAL_PLATFORMS.map((p) => {
+                      const isOn = cfg.social[p.key] === true;
+                      const handleVal = socialHandles[p.key] ?? p.handle;
+                      return (
+                        <div
+                          key={p.key}
+                          className="p-2.5 rounded-xl border border-[var(--nc-line-strong)] bg-white/[0.02] space-y-2"
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-semibold text-[var(--nc-text)]">{p.label}</span>
+                            <button
+                              type="button"
+                              onClick={() => store.sceneSetSocial(scene, p.key, !isOn)}
+                              className="px-2.5 py-0.5 rounded-full text-[10px] font-bold cursor-pointer transition-colors"
+                              style={{
+                                background: isOn ? "var(--nc-primary)" : "rgba(255,255,255,0.08)",
+                                color: isOn ? "#000" : "var(--nc-text-3)",
+                              }}
+                            >
+                              {isOn ? "VISIBLE" : "HIDDEN"}
+                            </button>
+                          </div>
+                          {isOn && (
+                            <input
+                              value={handleVal}
+                              placeholder={p.handle}
+                              onChange={(e) => store.setSocialHandle(p.key, e.target.value)}
+                              className="w-full rounded-lg border border-white/10 bg-black/30 px-2.5 py-1.5 text-xs text-[var(--nc-text)] outline-none focus:border-[var(--nc-primary)]"
+                            />
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               )}
+
+              {/* OBS Compositing Mode */}
+              <div className="space-y-2 pt-2 border-t border-[var(--nc-line)]">
+                <span className="text-xs font-bold uppercase tracking-wider text-[var(--nc-text-3)]">
+                  Gameplay Capture Mode
+                </span>
+                <ToggleRow
+                  label="Use Chroma Green (#00FF00)"
+                  hint="Off = native transparent OBS Browser Source (recommended)"
+                  checked={chromaKey}
+                  onChange={(v) => store.setChromaKey(v)}
+                />
+              </div>
 
               {/* Scene Notes */}
               <div className="space-y-2 pt-2 border-t border-[var(--nc-line)]">
@@ -568,12 +682,49 @@ export function ConfigPanel({ scene }: { scene: SceneId }) {
                 />
               </div>
 
-              {/* Advanced Actions */}
+              {/* Advanced Actions & Profile Backup */}
               <div className="space-y-2.5 pt-2 border-t border-[var(--nc-line)]">
                 <span className="text-xs font-bold uppercase tracking-wider text-[var(--nc-text-3)]">
-                  Master Maintenance
+                  Backup & Maintenance
                 </span>
                 <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const blob = new Blob([JSON.stringify(store.getSnapshot(), null, 2)], { type: "application/json" });
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement("a");
+                      a.href = url;
+                      a.download = `axiom-overlay-profile.json`;
+                      a.click();
+                      URL.revokeObjectURL(url);
+                    }}
+                    className="flex items-center gap-1.5 p-2.5 rounded-xl border border-[var(--nc-line)] bg-white/[0.02] hover:bg-white/[0.06] text-xs font-semibold text-[var(--nc-text-2)] transition-colors cursor-pointer text-left"
+                  >
+                    <Download size={12} />
+                    <span>Export Profile</span>
+                  </button>
+                  <label className="flex items-center gap-1.5 p-2.5 rounded-xl border border-[var(--nc-line)] bg-white/[0.02] hover:bg-white/[0.06] text-xs font-semibold text-[var(--nc-text-2)] transition-colors cursor-pointer text-left">
+                    <Upload size={12} />
+                    <span>Import Profile</span>
+                    <input
+                      type="file"
+                      accept="application/json,.json"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                          const ok = store.importState(String(reader.result || ""));
+                          setImportStatus(ok ? "Profile imported!" : "Invalid profile JSON");
+                          setTimeout(() => setImportStatus(null), 2500);
+                        };
+                        reader.readAsText(file);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
                   <button
                     type="button"
                     onClick={() => {
@@ -591,6 +742,9 @@ export function ConfigPanel({ scene }: { scene: SceneId }) {
                     Reset All Scenes
                   </button>
                 </div>
+                {importStatus && (
+                  <p className="text-[11px] font-semibold text-[var(--nc-accent)]">{importStatus}</p>
+                )}
               </div>
             </motion.div>
           )}
